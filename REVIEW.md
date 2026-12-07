@@ -1,44 +1,24 @@
-# MedMind — Review & Next Steps
+# MedMind - Review & Next Steps (v3)
 
-## What was refined
-- Core flows: add medicine, daily checklist, local notifications, refill warning, history.
-- Expo-web support added for quick browser smoke tests (`react-dom`, `react-native-web`).
-- Store identifiers set (`com.afeez.medmind`).
+## What's already in place
+- Expo React Native app, testable with 
+px expo start / Expo Go.
+- Medication management: add/edit/remove meds, dose, 24h time, stock, refill threshold, notes.
+- Adherence: one-tap taken/undo, stock decrement, low-stock quick refill, recent history.
+- Local reminders: daily medication notifications + appointment reminder (1 hour before) when permission is granted.
+- User-needs features (MVP): allergy/condition profile with local name-match warning, side-effect logging, trusted drug-info links (MedlinePlus/DailyMed), personal drug review/rating, appointment scheduling, medical test document record/upload (document picker), pharmacist/doctor message log + contact shortcut (email/SMS/share).
+- Local persistence via AsyncStorage (@medmind_v3, migrates from v2) and JSON export/share.
+- Store identifiers: com.afeez.medmind.
 
-## Systematic review (remaining / recommended)
+## v3 refinements applied
+- Translated researched user needs into app features (allergies, side effects, drug info, reviews, appointments, test uploads, care messaging).
+- Added safety/privacy disclaimers and explicit MVP scope for chat (not real-time clinical chat).
+- Added profile/contact fields and document metadata records.
 
-### Product & UX
-- [ ] Edit medicine flow (currently add/delete only).
-- [ ] Snooze / "remind me in 10 min" action on notification.
-- [ ] Per-medicine schedule (specific days, multiple times/day).
-- [ ] Caregiver share (read-only summary link/export).
-- [ ] Onboarding screen explaining privacy (data stays on device).
-- [ ] Accessibility pass (screen reader labels, larger tap targets, contrast).
-
-### Data & reliability
-- [ ] Timezone/DST-safe scheduling validation on real devices.
-- [ ] Backup/export/import (JSON) so users don't lose data.
-- [ ] Migration/versioning for local storage schema.
-- [ ] Streak/adherence analytics (weekly %).
-
-### Notifications
-- [ ] Permission-denied UX with settings deep link.
-- [ ] Android notification channel configuration.
-- [ ] iOS notification categories/actions ("Taken", "Snooze").
-
-### Quality
-- [ ] Unit tests for time parsing, progress, log reducer.
-- [ ] E2E smoke test (Detox/Maestro) for add -> mark taken -> history.
-- [ ] Empty/edge states (midnight, duplicate names, 0 pills).
-
-### Store readiness
-- [ ] App icon/splash branding (replace Expo defaults).
-- [ ] Privacy policy page (local-only data statement).
-- [ ] EAS profiles (`eas.json`) + production build.
-- [ ] Play Store Data Safety / App Store privacy labels.
-- [ ] Screenshots and store listing copy.
-
-### Engineering
-- [ ] Extract state into a small store/hook; add types (TypeScript).
-- [ ] Error boundary + crash reporting (opt-in).
-- [ ] CI lint/test workflow.
+## Known gaps / next improvements
+- Real-time clinician/pharmacist chat requires backend, identity, consent, audit, and regulatory review (out of MVP scope).
+- Allergy check is string-match only; needs curated allergy/drug dataset + clinical review before any clinical claims.
+- Medication schedule should support weekdays/multiple times/timezones and missed-dose handling.
+- Add document viewer/share per test file and encrypted backup/sync option (with consent).
+- Add onboarding, accessibility pass, localization, and stronger input validation.
+- Add EAS release profiles, icon/splash polish, screenshots, and automated tests (time parsing, reminders, state migration).
