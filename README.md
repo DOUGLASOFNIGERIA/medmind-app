@@ -6,6 +6,7 @@ MedMind is a personal medication and care organizer for daily life. It helps peo
 People miss doses, lose track of side effects, and struggle to keep medication info, appointments, and test results in one place.
 
 ## Solution (v3 MVP)
+- **Modern mobile navigation:** bottom navigation bar (Home/Meds/Health/Care/Profile) with quick actions and sectioned screens (no cramped top tabs).
 - **Medication reminders & adherence:** add/edit medicines, dose/time, one-tap taken/undo, stock + refill warning, local reminder notifications.
 - **Allergy & safety profile:** store allergies/conditions and show a local name-match warning when a medicine may match an allergy entry (not clinical validation).
 - **Side-effect log:** record symptom, severity, medicine, and notes to spot patterns and share with a clinician.

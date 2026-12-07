@@ -53,6 +53,14 @@ function parseDateTimeInput(value) {
 }
 function normalize(s) { return (s || '').toLowerCase().trim(); }
 
+const NAV = [
+  { key: 'today', label: 'Home', icon: '⌂' },
+  { key: 'meds', label: 'Meds', icon: '💊' },
+  { key: 'health', label: 'Health', icon: '❤' },
+  { key: 'care', label: 'Care', icon: '📅' },
+  { key: 'profile', label: 'Profile', icon: '☺' },
+];
+
 export default function App() {
   const [state, setState] = useState(defaultState);
   const [loaded, setLoaded] = useState(false);
@@ -216,49 +224,60 @@ export default function App() {
   };
 
   const historyDays = Object.keys(state.log).sort().reverse().slice(0, 14);
+  const activeNav = NAV.find(n => n.key === tab) || NAV[0];
 
   return (
     <SafeAreaView style={styles.safe}>
       <StatusBar style="dark" />
       <View style={styles.header}>
-        <View>
+        <View style={{ flex: 1, paddingRight: 12 }}>
+          <Text style={styles.eyebrow}>PERSONAL CARE</Text>
           <Text style={styles.title}>MedMind</Text>
-          <Text style={styles.subtitle}>Meds, health records, and care — in one place.</Text>
+          <Text style={styles.subtitle} numberOfLines={2}>{activeNav.key === 'today' ? 'Your daily medication and care overview.' : `${activeNav.label} workspace`}</Text>
         </View>
-        <View style={styles.badge}><Text style={styles.badgeText}>{progress.done}/{progress.total}</Text></View>
+        <View style={styles.badge}>
+          <Text style={styles.badgeText}>{progress.done}/{progress.total}</Text>
+          <Text style={styles.badgeSub}>today</Text>
+        </View>
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabsWrap}>
-        {[['today', 'Today'], ['meds', 'Meds'], ['health', 'Health'], ['care', 'Care'], ['profile', 'Profile']].map(([k, label]) => (
-          <TouchableOpacity key={k} onPress={() => setTab(k)} style={[styles.tab, tab === k && styles.tabActive]}>
-            <Text style={[styles.tabText, tab === k && styles.tabTextActive]}>{label}</Text>
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
-
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {allergyHits.length > 0 && (
           <View style={styles.warning}><Text style={styles.warningTitle}>Allergy check</Text><Text style={styles.warningText}>Your allergy list may match: {allergyHits.map(m => m.name).join(', ')}. Confirm with your clinician/pharmacist before taking.</Text></View>
         )}
 
         {tab === 'today' && (<>
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Today's progress</Text>
-            <Text style={styles.progressBig}>{progress.pct}%</Text>
+          <View style={styles.heroCard}>
+            <View style={styles.heroTop}>
+              <View style={{ flex: 1, paddingRight: 12 }}>
+                <Text style={styles.heroLabel}>Today's progress</Text>
+                <Text style={styles.progressBig}>{progress.pct}%</Text>
+                <Text style={styles.heroMuted}>{progress.done} of {progress.total} doses taken • {today}</Text>
+              </View>
+              <View style={styles.heroRing}><Text style={styles.heroRingText}>{progress.done}/{progress.total}</Text></View>
+            </View>
             <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${progress.pct}%` }]} /></View>
-            <Text style={styles.muted}>{progress.done} of {progress.total} doses taken • {today}</Text>
             {notifStatus !== 'granted' && notifStatus !== 'unknown' && <Text style={styles.noticeInline}>Reminders: {notifStatus === 'web' ? 'use Expo Go/phone for notifications.' : 'notification permission not granted.'}</Text>}
           </View>
+
+          <View style={styles.quickGrid}>
+            <QuickAction label="Add medicine" icon="＋" onPress={() => setTab('meds')} />
+            <QuickAction label="Log symptom" icon="!" onPress={() => setTab('health')} />
+            <QuickAction label="Appointment" icon="◷" onPress={() => setTab('care')} />
+            <QuickAction label="Profile" icon="☺" onPress={() => setTab('profile')} />
+          </View>
+
+          <SectionTitle title="Today's medicines" subtitle="Tap to mark taken. Long-press to edit." />
           {state.meds.length === 0 ? <View style={styles.empty}><Text style={styles.emptyTitle}>No medicines yet</Text><Text style={styles.muted}>Go to Meds to add one.</Text></View> :
             state.meds.map((med) => {
               const taken = !!takenMap[med.id]; const low = Number(med.pillsLeft) <= Number(med.refillAt);
               return (
-                <TouchableOpacity key={med.id} style={styles.medCard} onPress={() => markTaken(med.id)} onLongPress={() => startEditMed(med)}>
+                <TouchableOpacity key={med.id} style={styles.medCard} onPress={() => markTaken(med.id)} onLongPress={() => startEditMed(med)} activeOpacity={0.8}>
                   <View style={[styles.medDot, { backgroundColor: med.color }]} />
-                  <View style={{ flex: 1 }}>
-                    <View style={styles.rowBetween}><Text style={styles.medName}>{med.name}</Text><Text style={styles.medTime}>{timeLabel(med.time)}</Text></View>
-                    <Text style={styles.muted}>{med.dose || 'Dose not set'} • {med.pillsLeft} left</Text>
-                    {med.notes ? <Text style={styles.notes}>{med.notes}</Text> : null}
+                  <View style={{ flex: 1, paddingRight: 10 }}>
+                    <View style={styles.rowBetween}><Text style={styles.medName} numberOfLines={1}>{med.name}</Text><Text style={styles.medTime}>{timeLabel(med.time)}</Text></View>
+                    <Text style={styles.muted} numberOfLines={2}>{med.dose || 'Dose not set'} • {med.pillsLeft} left</Text>
+                    {med.notes ? <Text style={styles.notes} numberOfLines={2}>{med.notes}</Text> : null}
                     {low && <TouchableOpacity onPress={() => adjustStock(med.id, 30)} style={styles.refillPill}><Text style={styles.refillText}>Low stock — tap to add 30</Text></TouchableOpacity>}
                     {taken && <Text style={styles.takenText}>Taken at {takenMap[med.id]}</Text>}
                   </View>
@@ -266,12 +285,11 @@ export default function App() {
                 </TouchableOpacity>
               );
             })}
-          <Text style={styles.hint}>Tap to mark taken/undo. Long-press to edit a medicine.</Text>
         </>)}
 
         {tab === 'meds' && (<>
+          <SectionTitle title={editingMedId ? 'Edit medicine' : 'Add medicine'} subtitle="Set reminders, stock, and personal notes." />
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>{editingMedId ? 'Edit medicine' : 'Add medicine'}</Text>
             <Label text="Medicine name *" /><Input value={mName} onChangeText={setMName} placeholder="e.g. Amoxicillin" />
             <Label text="Dose" /><Input value={mDose} onChangeText={setMDose} placeholder="e.g. 500 mg" />
             <Label text="Reminder time (24h) *" /><Input value={mTime} onChangeText={setMTime} placeholder="08:30" />
@@ -285,18 +303,19 @@ export default function App() {
             <TouchableOpacity style={styles.primaryBtn} onPress={saveMed}><Text style={styles.primaryBtnText}>{editingMedId ? 'Save changes' : 'Save medicine'}</Text></TouchableOpacity>
             {editingMedId ? <View style={styles.rowActions}><TouchableOpacity style={[styles.smallBtn, styles.smallBtnGhost]} onPress={resetMedForm}><Text style={[styles.smallBtnText, styles.smallBtnTextGhost]}>Cancel</Text></TouchableOpacity><TouchableOpacity style={[styles.smallBtn, styles.dangerBtn]} onPress={() => deleteMed(editingMedId)}><Text style={styles.dangerBtnText}>Delete</Text></TouchableOpacity></View> : null}
           </View>
+
+          <SectionTitle title="My medicines" subtitle="Review, edit, or look up trusted drug information." />
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>My medicines</Text>
             {state.meds.map(m => (
               <View key={m.id} style={styles.listRow}>
-                <View style={{ flex: 1 }}>
+                <View style={{ flex: 1, paddingRight: 10 }}>
                   <Text style={styles.listTitle}>{m.name} <Text style={styles.muted}>({timeLabel(m.time)})</Text></Text>
                   <Text style={styles.muted}>{m.dose || 'No dose'} • {m.pillsLeft} left</Text>
                   {m.rating ? <Text style={styles.notes}>My rating: {'★'.repeat(m.rating)}{'☆'.repeat(5 - m.rating)} {m.review ? `- ${m.review}` : ''}</Text> : (m.review ? <Text style={styles.notes}>{m.review}</Text> : null)}
                 </View>
-                <View style={{ gap: 6 }}>
-                  <TouchableOpacity style={styles.miniBtn} onPress={() => openDrugInfo(m.name)}><Text style={styles.miniBtnText}>Drug info</Text></TouchableOpacity>
-                  <TouchableOpacity style={styles.miniBtn} onPress={() => startEditMed(m)}><Text style={styles.miniBtnText}>Edit/Review</Text></TouchableOpacity>
+                <View style={styles.listActions}>
+                  <TouchableOpacity style={styles.miniBtn} onPress={() => openDrugInfo(m.name)}><Text style={styles.miniBtnText}>Info</Text></TouchableOpacity>
+                  <TouchableOpacity style={styles.miniBtn} onPress={() => startEditMed(m)}><Text style={styles.miniBtnText}>Edit</Text></TouchableOpacity>
                 </View>
               </View>
             ))}
@@ -305,6 +324,7 @@ export default function App() {
         </>)}
 
         {tab === 'health' && (<>
+          <SectionTitle title="Health & safety" subtitle="Track allergies, side effects, and test records." />
           <View style={styles.card}>
             <Text style={styles.cardTitle}>Allergies & safety profile</Text>
             <Text style={styles.muted}>List allergies (comma-separated). MedMind will warn if a medicine name matches.</Text>
@@ -328,7 +348,7 @@ export default function App() {
             {state.sideEffects.length === 0 && <Text style={styles.muted}>No side effects logged. Logging helps you and your clinician spot patterns.</Text>}
             {state.sideEffects.map(se => (
               <View key={se.id} style={styles.listRow}>
-                <View style={{ flex: 1 }}>
+                <View style={{ flex: 1, paddingRight: 10 }}>
                   <Text style={styles.listTitle}>{se.symptom} <Text style={styles.muted}>({se.severity})</Text></Text>
                   <Text style={styles.muted}>{se.medName} • {new Date(se.createdAt).toLocaleDateString()}</Text>
                   {se.notes ? <Text style={styles.notes}>{se.notes}</Text> : null}
@@ -346,7 +366,7 @@ export default function App() {
             <TouchableOpacity style={styles.primaryBtn} onPress={pickTest}><Text style={styles.primaryBtnText}>Pick & save document</Text></TouchableOpacity>
             {state.tests.map(t => (
               <View key={t.id} style={styles.listRow}>
-                <View style={{ flex: 1 }}>
+                <View style={{ flex: 1, paddingRight: 10 }}>
                   <Text style={styles.listTitle}>{t.name}</Text>
                   <Text style={styles.muted}>{t.fileName || 'Document'} • {new Date(t.createdAt).toLocaleDateString()}</Text>
                   {t.notes ? <Text style={styles.notes}>{t.notes}</Text> : null}
@@ -359,6 +379,7 @@ export default function App() {
         </>)}
 
         {tab === 'care' && (<>
+          <SectionTitle title="Care" subtitle="Appointments and communication with your care team." />
           <View style={styles.card}>
             <Text style={styles.cardTitle}>Schedule appointment</Text>
             <Label text="Doctor / clinic *" /><Input value={apDoctor} onChangeText={setApDoctor} placeholder="Dr. Amina / City Clinic" />
@@ -373,7 +394,7 @@ export default function App() {
             {state.appointments.length === 0 && <Text style={styles.muted}>No appointments scheduled.</Text>}
             {state.appointments.map(ap => (
               <View key={ap.id} style={styles.listRow}>
-                <View style={{ flex: 1 }}>
+                <View style={{ flex: 1, paddingRight: 10 }}>
                   <Text style={styles.listTitle}>{ap.doctor}</Text>
                   <Text style={styles.muted}>{fmtDateTime(ap.when)}</Text>
                   {ap.reason ? <Text style={styles.notes}>{ap.reason}</Text> : null}
@@ -400,7 +421,7 @@ export default function App() {
             {state.messages.length === 0 && <Text style={styles.muted}>No messages yet.</Text>}
             {state.messages.map(msg => (
               <View key={msg.id} style={styles.listRow}>
-                <View style={{ flex: 1 }}>
+                <View style={{ flex: 1, paddingRight: 10 }}>
                   <Text style={styles.listTitle}>{msg.subject || '(No subject)'} <Text style={styles.muted}>→ {msg.to}</Text></Text>
                   <Text style={styles.muted}>{new Date(msg.createdAt).toLocaleString()}</Text>
                   <Text style={styles.notes}>{msg.body}</Text>
@@ -411,6 +432,7 @@ export default function App() {
         </>)}
 
         {tab === 'profile' && (<>
+          <SectionTitle title="Profile & data" subtitle="Your details, export, and safety information." />
           <View style={styles.card}>
             <Text style={styles.cardTitle}>Profile</Text>
             <Label text="Your name" /><Input value={profileDraft.name} onChangeText={(v) => setProfileDraft(p => ({ ...p, name: v }))} placeholder="Name" />
@@ -434,80 +456,127 @@ export default function App() {
             <Text style={styles.cardTitle}>Recent adherence history</Text>
             {historyDays.length === 0 && <Text style={styles.muted}>No history yet.</Text>}
             {historyDays.map(day => { const entries = state.log[day] || {}; const count = Object.keys(entries).length; return (
-              <View key={day} style={styles.historyRow}><View><Text style={styles.historyDay}>{day}</Text><Text style={styles.muted}>{count} dose(s) logged</Text></View><View style={styles.historyCount}><Text style={styles.historyCountText}>{count}</Text></View></View>
+              <View key={day} style={styles.historyRow}><View style={{ flex: 1, paddingRight: 10 }}><Text style={styles.historyDay}>{day}</Text><Text style={styles.muted}>{count} dose(s) logged</Text></View><View style={styles.historyCount}><Text style={styles.historyCountText}>{count}</Text></View></View>
             ); })}
           </View>
         </>)}
       </ScrollView>
+
+      <View style={styles.bottomNav}>
+        {NAV.map((item) => {
+          const active = tab === item.key;
+          return (
+            <TouchableOpacity key={item.key} style={[styles.navItem, active && styles.navItemActive]} onPress={() => setTab(item.key)} activeOpacity={0.85}>
+              <Text style={[styles.navIcon, active && styles.navIconActive]}>{item.icon}</Text>
+              <Text style={[styles.navLabel, active && styles.navLabelActive]} numberOfLines={1}>{item.label}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
     </SafeAreaView>
   );
 }
 
 function Label({ text }) { return <Text style={styles.label}>{text}</Text>; }
-function Input(props) { return <TextInput {...props} style={[styles.input, props.multiline && { minHeight: 80, textAlignVertical: 'top' }]} placeholderTextColor="#999" />; }
+function Input(props) { return <TextInput {...props} style={[styles.input, props.multiline && styles.inputMultiline]} placeholderTextColor="#8A94A6" />; }
+function SectionTitle({ title, subtitle }) {
+  return (
+    <View style={styles.sectionTitleWrap}>
+      <Text style={styles.sectionTitle}>{title}</Text>
+      {subtitle ? <Text style={styles.sectionSubtitle}>{subtitle}</Text> : null}
+    </View>
+  );
+}
+function QuickAction({ label, icon, onPress }) {
+  return (
+    <TouchableOpacity style={styles.quickAction} onPress={onPress} activeOpacity={0.85}>
+      <View style={styles.quickIconWrap}><Text style={styles.quickIcon}>{icon}</Text></View>
+      <Text style={styles.quickLabel}>{label}</Text>
+    </TouchableOpacity>
+  );
+}
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#F6F8FB' },
-  header: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 8, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  title: { fontSize: 30, fontWeight: '800', color: '#162033' },
-  subtitle: { fontSize: 13, color: '#6B7280', marginTop: 2, maxWidth: 280 },
-  badge: { backgroundColor: '#162033', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 16 },
-  badgeText: { color: '#fff', fontWeight: '700' },
-  tabsWrap: { paddingHorizontal: 12, paddingVertical: 8, gap: 8 },
-  tab: { paddingVertical: 10, paddingHorizontal: 16, borderRadius: 12, backgroundColor: '#E8ECF2', marginRight: 8 },
-  tabActive: { backgroundColor: '#2F6FED' },
-  tabText: { color: '#4B5563', fontWeight: '700' },
-  tabTextActive: { color: '#fff' },
-  content: { padding: 16, paddingBottom: 40 },
-  card: { backgroundColor: '#fff', borderRadius: 18, padding: 16, marginBottom: 14, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 8, elevation: 2 },
-  cardTitle: { fontSize: 18, fontWeight: '700', color: '#162033', marginBottom: 10 },
-  progressBig: { fontSize: 36, fontWeight: '800', color: '#2F6FED' },
-  progressTrack: { height: 10, backgroundColor: '#E8ECF2', borderRadius: 8, marginTop: 10, marginBottom: 8, overflow: 'hidden' },
+  safe: { flex: 1, backgroundColor: '#F3F6FB' },
+  header: { paddingHorizontal: 20, paddingTop: Platform.OS === 'android' ? 18 : 10, paddingBottom: 10, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  eyebrow: { fontSize: 11, fontWeight: '800', color: '#6C7A92', letterSpacing: 1.1, marginBottom: 4 },
+  title: { fontSize: 32, fontWeight: '800', color: '#142033' },
+  subtitle: { fontSize: 13, color: '#66758A', marginTop: 4, lineHeight: 18 },
+  badge: { backgroundColor: '#142033', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18, alignItems: 'center', minWidth: 64 },
+  badgeText: { color: '#fff', fontWeight: '800', fontSize: 16 },
+  badgeSub: { color: '#C9D6EA', fontSize: 10, marginTop: 2, fontWeight: '600' },
+  content: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 110 },
+  heroCard: { backgroundColor: '#FFFFFF', borderRadius: 24, padding: 18, marginBottom: 14, shadowColor: '#0F172A', shadowOpacity: 0.06, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 2 },
+  heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  heroLabel: { fontSize: 14, fontWeight: '700', color: '#51607A', marginBottom: 4 },
+  progressBig: { fontSize: 40, fontWeight: '800', color: '#2F6FED' },
+  heroMuted: { color: '#6B7280', fontSize: 13, lineHeight: 19, marginTop: 4 },
+  heroRing: { width: 72, height: 72, borderRadius: 36, backgroundColor: '#EEF4FF', alignItems: 'center', justifyContent: 'center', borderWidth: 6, borderColor: '#DCE9FF' },
+  heroRingText: { color: '#2F6FED', fontWeight: '800', fontSize: 16 },
+  progressTrack: { height: 10, backgroundColor: '#E8ECF2', borderRadius: 8, marginTop: 14, marginBottom: 6, overflow: 'hidden' },
   progressFill: { height: 10, backgroundColor: '#2F6FED', borderRadius: 8 },
+  quickGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginBottom: 8 },
+  quickAction: { width: '48%', backgroundColor: '#FFFFFF', borderRadius: 18, padding: 14, marginBottom: 12, shadowColor: '#0F172A', shadowOpacity: 0.04, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 1 },
+  quickIconWrap: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#EEF4FF', alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
+  quickIcon: { fontSize: 18, color: '#2F6FED', fontWeight: '700' },
+  quickLabel: { fontSize: 14, fontWeight: '700', color: '#1B2A41' },
+  sectionTitleWrap: { marginTop: 4, marginBottom: 10, paddingHorizontal: 2 },
+  sectionTitle: { fontSize: 20, fontWeight: '800', color: '#162033' },
+  sectionSubtitle: { fontSize: 13, color: '#6B7280', marginTop: 4, lineHeight: 18 },
+  card: { backgroundColor: '#fff', borderRadius: 22, padding: 16, marginBottom: 14, shadowColor: '#0F172A', shadowOpacity: 0.05, shadowRadius: 10, shadowOffset: { width: 0, height: 5 }, elevation: 2 },
+  cardTitle: { fontSize: 18, fontWeight: '700', color: '#162033', marginBottom: 10 },
   muted: { color: '#6B7280', fontSize: 13, lineHeight: 19 },
-  empty: { padding: 24, alignItems: 'center' },
+  empty: { padding: 24, alignItems: 'center', backgroundColor: '#fff', borderRadius: 22, marginBottom: 14 },
   emptyTitle: { fontSize: 18, fontWeight: '700', color: '#162033', marginBottom: 6 },
-  medCard: { backgroundColor: '#fff', borderRadius: 16, padding: 14, marginBottom: 10, flexDirection: 'row', alignItems: 'center', shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 6, elevation: 1 },
-  medDot: { width: 10, height: 42, borderRadius: 6, marginRight: 12 },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  medName: { fontSize: 16, fontWeight: '700', color: '#162033' },
-  medTime: { fontSize: 13, color: '#2F6FED', fontWeight: '700' },
-  notes: { color: '#5B4B00', fontSize: 12, marginTop: 2 },
-  check: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: '#CBD5E1', alignItems: 'center', justifyContent: 'center', marginLeft: 10 },
+  medCard: { backgroundColor: '#fff', borderRadius: 20, padding: 14, marginBottom: 10, flexDirection: 'row', alignItems: 'flex-start', shadowColor: '#0F172A', shadowOpacity: 0.04, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 1 },
+  medDot: { width: 10, minHeight: 54, alignSelf: 'stretch', borderRadius: 6, marginRight: 12 },
+  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
+  medName: { fontSize: 16, fontWeight: '700', color: '#162033', flex: 1, paddingRight: 8 },
+  medTime: { fontSize: 13, color: '#2F6FED', fontWeight: '700', marginTop: 2 },
+  notes: { color: '#5B4B00', fontSize: 12, marginTop: 4, lineHeight: 17 },
+  check: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: '#CBD5E1', alignItems: 'center', justifyContent: 'center', marginTop: 2 },
   checkOn: { backgroundColor: '#34C759', borderColor: '#34C759' },
   checkMark: { color: '#CBD5E1', fontWeight: '800' },
   checkMarkOn: { color: '#fff' },
-  takenText: { marginTop: 6, color: '#1E9E4A', fontSize: 12, fontWeight: '600' },
-  refillPill: { marginTop: 8, alignSelf: 'flex-start', backgroundColor: '#FFF4E5', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10 },
+  takenText: { marginTop: 8, color: '#1E9E4A', fontSize: 12, fontWeight: '600' },
+  refillPill: { marginTop: 10, alignSelf: 'flex-start', backgroundColor: '#FFF4E5', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10 },
   refillText: { color: '#C25A00', fontSize: 12, fontWeight: '700' },
-  hint: { textAlign: 'center', color: '#6B7280', marginTop: 8, fontSize: 12 },
-  label: { color: '#374151', fontWeight: '600', marginBottom: 6, marginTop: 8 },
-  input: { backgroundColor: '#F3F5F8', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: '#162033', borderWidth: 1, borderColor: '#E5E7EB' },
+  label: { color: '#374151', fontWeight: '600', marginBottom: 6, marginTop: 10 },
+  input: { backgroundColor: '#F6F8FB', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 13, fontSize: 15, color: '#162033', borderWidth: 1, borderColor: '#E5E9F0' },
+  inputMultiline: { minHeight: 92, textAlignVertical: 'top' },
   row: { flexDirection: 'row' },
-  primaryBtn: { backgroundColor: '#2F6FED', paddingVertical: 14, borderRadius: 14, alignItems: 'center', marginTop: 18, marginBottom: 10 },
+  primaryBtn: { backgroundColor: '#2F6FED', paddingVertical: 14, borderRadius: 14, alignItems: 'center', marginTop: 18 },
   primaryBtnText: { color: '#fff', fontWeight: '800', fontSize: 16 },
-  rowActions: { flexDirection: 'row', gap: 8, marginTop: 10, flexWrap: 'wrap' },
-  smallBtn: { backgroundColor: '#2F6FED', paddingHorizontal: 12, paddingVertical: 9, borderRadius: 10, marginRight: 8, marginBottom: 8 },
-  smallBtnText: { color: '#fff', fontWeight: '700', fontSize: 12 },
+  rowActions: { flexDirection: 'row', gap: 10, marginTop: 12, flexWrap: 'wrap' },
+  smallBtn: { backgroundColor: '#2F6FED', paddingHorizontal: 14, paddingVertical: 11, borderRadius: 10, marginRight: 8, marginBottom: 8 },
+  smallBtnText: { color: '#fff', fontWeight: '700', fontSize: 13 },
   smallBtnGhost: { backgroundColor: '#EEF2F7' },
   smallBtnTextGhost: { color: '#374151' },
   dangerBtn: { backgroundColor: '#FDECEC' },
-  dangerBtnText: { color: '#C0352B', fontWeight: '700', fontSize: 12 },
-  noticeInline: { marginTop: 8, color: '#7A5B00', fontSize: 12 },
-  warning: { backgroundColor: '#FFF1F0', borderColor: '#F5C2C0', borderWidth: 1, padding: 12, borderRadius: 12, marginBottom: 12 },
+  dangerBtnText: { color: '#C0352B', fontWeight: '700', fontSize: 13 },
+  noticeInline: { marginTop: 10, color: '#7A5B00', fontSize: 12, lineHeight: 18 },
+  warning: { backgroundColor: '#FFF1F0', borderColor: '#F5C2C0', borderWidth: 1, padding: 14, borderRadius: 16, marginBottom: 12 },
   warningTitle: { color: '#A12622', fontWeight: '800', marginBottom: 4 },
   warningText: { color: '#7A2A27', fontSize: 12, lineHeight: 18 },
-  listRow: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#F0F2F5' },
-  listTitle: { fontSize: 14, fontWeight: '700', color: '#162033' },
-  miniBtn: { backgroundColor: '#EEF4FF', paddingHorizontal: 10, paddingVertical: 7, borderRadius: 8 },
+  listRow: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#EEF2F6' },
+  listTitle: { fontSize: 14, fontWeight: '700', color: '#162033', lineHeight: 20 },
+  listActions: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end', maxWidth: 140 },
+  miniBtn: { backgroundColor: '#EEF4FF', paddingHorizontal: 10, paddingVertical: 8, borderRadius: 8, marginLeft: 6, marginBottom: 6 },
   miniBtnText: { color: '#2F6FED', fontSize: 12, fontWeight: '700' },
   chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 16, backgroundColor: '#EEF2F7', marginRight: 8, marginBottom: 8 },
   chipActive: { backgroundColor: '#2F6FED' },
   chipText: { color: '#374151', fontWeight: '600' },
   chipTextActive: { color: '#fff' },
-  deleteX: { color: '#B0B7C3', fontSize: 18, padding: 6 },
+  deleteX: { color: '#A0A8B5', fontSize: 18, padding: 6 },
   historyRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#F0F2F5' },
   historyDay: { fontSize: 15, fontWeight: '700', color: '#162033' },
-  historyCount: { backgroundColor: '#EEF4FF', minWidth: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  historyCount: { backgroundColor: '#EEF4FF', minWidth: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   historyCountText: { color: '#2F6FED', fontWeight: '800' },
+  bottomNav: { position: 'absolute', left: 12, right: 12, bottom: 10, flexDirection: 'row', backgroundColor: '#FFFFFF', borderRadius: 24, paddingHorizontal: 8, paddingVertical: 8, shadowColor: '#0F172A', shadowOpacity: 0.10, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 8, borderWidth: 1, borderColor: '#EDF1F6' },
+  navItem: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 8, borderRadius: 16, marginHorizontal: 2 },
+  navItemActive: { backgroundColor: '#EEF4FF' },
+  navIcon: { fontSize: 18, color: '#7B8798', marginBottom: 3 },
+  navIconActive: { color: '#2F6FED' },
+  navLabel: { fontSize: 11, fontWeight: '700', color: '#7B8798' },
+  navLabelActive: { color: '#2F6FED' },
 });

@@ -1,4 +1,4 @@
-# MedMind - Review & Next Steps (v3)
+﻿# MedMind - Review & Next Steps (v3)
 
 ## What's already in place
 - Expo React Native app, testable with 
@@ -11,6 +11,7 @@ px expo start / Expo Go.
 - Store identifiers: com.afeez.medmind.
 
 ## v3 refinements applied
+- Replaced top tab navigation with a modern bottom navigation bar + quick actions, and fixed spacing/overlap issues (safe-area header, wrapped rows, bottom padding).
 - Translated researched user needs into app features (allergies, side effects, drug info, reviews, appointments, test uploads, care messaging).
 - Added safety/privacy disclaimers and explicit MVP scope for chat (not real-time clinical chat).
 - Added profile/contact fields and document metadata records.
@@ -22,3 +23,4 @@ px expo start / Expo Go.
 - Add document viewer/share per test file and encrypted backup/sync option (with consent).
 - Add onboarding, accessibility pass, localization, and stronger input validation.
 - Add EAS release profiles, icon/splash polish, screenshots, and automated tests (time parsing, reminders, state migration).
+
