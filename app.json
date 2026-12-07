@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "MedMind",
+    "slug": "medmind",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F6F8FB"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.afeez.medmind"
+    },
+    "android": {
+      "package": "com.afeez.medmind",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundColor": "#2F6FED"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-notifications"
+    ]
+  }
+}
